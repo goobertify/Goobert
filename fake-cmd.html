@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake CMD</title>
+  <style>
+    :root {
+      --bg: #0c0c0c;
+      --fg: #f2f2f2;
+      --muted: #b9b9b9;
+      --accent: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, #1a1a1a 0%, #0c0c0c 55%),
+        #0c0c0c;
+      color: var(--fg);
+      font: 16px/1.45 Consolas, "Courier New", monospace;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .window {
+      width: min(960px, 100%);
+      min-height: 640px;
+      border: 1px solid #2f2f2f;
+      background: var(--bg);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .titlebar {
+      background: #ffffff;
+      color: #111111;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 12px;
+      font: 14px/1.2 "Segoe UI", sans-serif;
+      user-select: none;
+    }
+
+    .titlebar-buttons {
+      display: flex;
+      gap: 2px;
+    }
+
+    .titlebar-button {
+      width: 44px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: #111111;
+      opacity: 0.85;
+    }
+
+    .terminal {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .line {
+      margin: 0 0 4px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .prompt {
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .input {
+      flex: 1 1 300px;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--fg);
+      font: inherit;
+      caret-color: var(--fg);
+      min-width: 140px;
+    }
+
+    .help {
+      border-top: 1px solid #232323;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      background: #101010;
+    }
+
+    .help code {
+      color: var(--fg);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(3px);
+      z-index: 10;
+      padding: 16px;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .hacker-window {
+      width: min(1180px, 100%);
+      min-height: 760px;
+      max-height: 96vh;
+      border: 1px solid #284628;
+      background:
+        linear-gradient(180deg, rgba(17, 34, 17, 0.95), rgba(4, 12, 4, 0.98));
+      box-shadow: 0 0 28px rgba(85, 255, 85, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .hacker-titlebar {
+      height: 36px;
+      background: #0d170d;
+      color: #91ff91;
+      border-bottom: 1px solid #284628;
+      font: 13px/1.2 "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+    }
+
+    .hacker-close {
+      background: transparent;
+      color: #91ff91;
+      border: 1px solid #376637;
+      padding: 4px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .hacker-body {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 0;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .fake-console,
+    .fake-screen {
+      padding: 24px;
+      min-height: 0;
+    }
+
+    .fake-console {
+      border-right: 1px solid #284628;
+      color: #8bff8b;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .fake-screen {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(156, 213, 255, 0.18), transparent 24%),
+        radial-gradient(circle at 85% 10%, rgba(255, 189, 214, 0.14), transparent 20%),
+        linear-gradient(180deg, rgba(23, 35, 58, 0.96), rgba(10, 16, 29, 1));
+      color: #ebf3ff;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      height: 100%;
+    }
+
+    .fake-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.04) 0,
+        rgba(255, 255, 255, 0.04) 1px,
+        transparent 2px,
+        transparent 4px
+      );
+      pointer-events: none;
+      opacity: 0.08;
+    }
+
+    .screen-card {
+      border: 1px solid rgba(184, 210, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+    }
+
+    .panel-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #eff6ff;
+      border-radius: 999px;
+      cursor: pointer;
+      font: 14px/1 "Segoe UI", sans-serif;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+    }
+
+    .screen-label {
+      color: #d9e8ff;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      font-size: 11px;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .screen-tile {
+      border: 1px solid #295129;
+      min-height: 64px;
+      display: grid;
+      place-items: center;
+      color: #91ff91;
+      background: rgba(12, 33, 12, 0.85);
+      font-size: 13px;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+    }
+
+    .screen-tile:hover {
+      transform: translateY(-2px);
+      border-color: #5ba65b;
+      box-shadow: 0 0 10px rgba(91, 166, 91, 0.28);
+    }
+
+    .screen-output {
+      border: 1px solid rgba(184, 210, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 150px;
+      position: relative;
+      z-index: 1;
+      color: #eaf2ff;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .desktop-canvas {
+      border: 1px solid rgba(210, 226, 255, 0.16);
+      background:
+        radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.18), transparent 18%),
+        radial-gradient(circle at 78% 22%, rgba(135, 195, 255, 0.18), transparent 22%),
+        linear-gradient(180deg, rgba(46, 73, 120, 0.9), rgba(24, 34, 61, 0.96));
+      min-height: 460px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      margin-bottom: 16px;
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .desktop-icons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(84px, 104px));
+      gap: 16px;
+      padding: 22px;
+      align-content: start;
+    }
+
+    .desktop-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 0;
+      color: #f5f8ff;
+      position: relative;
+      z-index: 1;
+      font: 12px/1.2 "Segoe UI", sans-serif;
+    }
+
+    .desktop-topbar-left,
+    .desktop-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .desktop-pill {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 8px 12px;
+    }
+
+    .desktop-icon {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3f7ff;
+      min-height: 86px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .desktop-icon:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .desktop-window {
+      position: absolute;
+      right: 26px;
+      top: 26px;
+      width: min(420px, calc(100% - 52px));
+      border: 1px solid rgba(222, 235, 255, 0.18);
+      background: rgba(28, 38, 68, 0.72);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      display: none;
+      cursor: default;
+      border-radius: 22px;
+      overflow: hidden;
+    }
+
+    .desktop-dock {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(18px);
+      border-radius: 24px;
+      z-index: 2;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+    }
+
+    .dock-item {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      font: 700 11px/1 "Segoe UI", sans-serif;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+
+    .dock-item:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .activity-badge {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      color: #f8fbff;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font: 12px/1.2 "Segoe UI", sans-serif;
+    }
+
+    .desktop-window.show {
+      display: block;
+    }
+
+    .desktop-window-title {
+      background: rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(222, 235, 255, 0.12);
+      color: #eef5ff;
+      font-size: 12px;
+      padding: 10px 14px;
+      cursor: move;
+      user-select: none;
+    }
+
+    .remote-cli {
+      border: 1px solid rgba(184, 210, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 12px;
+    }
+
+    .remote-cli-label {
+      color: #dbe9ff;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      font-size: 11px;
+      margin-bottom: 10px;
+      opacity: 0.8;
+    }
+
+    .remote-cli-output {
+      min-height: 150px;
+      max-height: 230px;
+      overflow-y: auto;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: #edf3ff;
+      margin-bottom: 10px;
+    }
+
+    .remote-cli-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .remote-cli-prompt {
+      color: #c9defe;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .remote-cli-input {
+      flex: 1;
+      background: rgba(8, 14, 28, 0.34);
+      border: 1px solid rgba(202, 223, 255, 0.18);
+      color: #eff5ff;
+      font: inherit;
+      padding: 10px 12px;
+      outline: none;
+      border-radius: 12px;
+    }
+
+    .disclaimer {
+      color: #d4e1f7;
+      font-size: 12px;
+      margin-top: 12px;
+      position: relative;
+      z-index: 1;
+      opacity: 0.72;
+    }
+
+    .repair-mode {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background:
+        linear-gradient(180deg, rgba(8, 24, 54, 0.98), rgba(6, 12, 26, 1));
+      z-index: 3;
+      padding: 18px;
+      text-align: left;
+    }
+
+    .repair-mode.show {
+      display: grid;
+    }
+
+    .repair-card {
+      width: min(420px, 100%);
+      border: 1px solid rgba(150, 190, 255, 0.3);
+      background: rgba(8, 18, 42, 0.9);
+      color: #e7f0ff;
+      padding: 18px;
+      box-shadow: 0 0 22px rgba(70, 110, 255, 0.18);
+    }
+
+    .repair-title {
+      font: 600 18px/1.2 "Segoe UI", sans-serif;
+      margin-bottom: 10px;
+    }
+
+    .repair-text {
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .repair-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .repair-button {
+      border: 1px solid rgba(170, 205, 255, 0.4);
+      background: rgba(20, 40, 82, 0.9);
+      color: #eef5ff;
+      padding: 8px 12px;
+      font: 12px/1.2 "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+
+    .main-repair {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(5, 10, 22, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 12;
+      padding: 24px;
+    }
+
+    .main-repair.show {
+      display: grid;
+    }
+
+    .login-screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.16), transparent 22%),
+        linear-gradient(180deg, rgba(28, 42, 72, 0.86), rgba(12, 18, 34, 0.92));
+      z-index: 3;
+      padding: 24px;
+    }
+
+    .login-screen.show {
+      display: grid;
+    }
+
+    .login-card {
+      width: min(340px, 100%);
+      border: 1px solid rgba(220, 232, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(18px);
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      color: #f4f8ff;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .login-avatar {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font: 700 28px/1 "Segoe UI", sans-serif;
+    }
+
+    .login-name {
+      font: 600 18px/1.2 "Segoe UI", sans-serif;
+      margin-bottom: 8px;
+    }
+
+    .login-hint {
+      opacity: 0.8;
+      font: 12px/1.4 "Segoe UI", sans-serif;
+      margin-bottom: 14px;
+    }
+
+    .login-input {
+      width: 100%;
+      border: 1px solid rgba(220, 232, 255, 0.18);
+      background: rgba(8, 14, 28, 0.34);
+      color: #eff5ff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: 13px/1.2 "Segoe UI", sans-serif;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .login-button {
+      width: 100%;
+      border: 1px solid rgba(220, 232, 255, 0.18);
+      background: rgba(255, 255, 255, 0.14);
+      color: #f4f8ff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: 600 13px/1.2 "Segoe UI", sans-serif;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .login-message {
+      min-height: 18px;
+      font: 12px/1.3 "Segoe UI", sans-serif;
+      opacity: 0.86;
+    }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <div class="titlebar">
+      <div>Command Prompt</div>
+      <div class="titlebar-buttons" aria-hidden="true">
+        <div class="titlebar-button">_</div>
+        <div class="titlebar-button">[]</div>
+        <div class="titlebar-button">X</div>
+      </div>
+    </div>
+
+    <div class="terminal" id="terminal" aria-live="polite"></div>
+
+    <div class="help">
+      Fake local terminal. Try <code>help</code>, <code>dir</code>, <code>cd</code>, <code>cls</code>, <code>echo hello</code>, <code>ver</code>, <code>color 0a</code>, or any made-up command.
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="hacker-window">
+      <div class="hacker-titlebar">
+        <div>Remote Access Visualizer [SIMULATION ONLY]</div>
+        <button class="hacker-close" id="close-overlay" type="button">Close</button>
+      </div>
+      <div class="hacker-body">
+        <div class="fake-console">
+          <div id="fake-console"></div>
+          <div class="remote-cli" id="remote-cli-panel">
+            <button class="panel-close" data-close-panel="remote-cli-panel" type="button">x</button>
+            <div class="remote-cli-label">Remote Command Console</div>
+            <div class="remote-cli-output" id="remote-cli-output">Type pretend commands like `dir`, `whoami`, `help`, `netstat`, `tree`, or `open browser`.</div>
+            <div class="remote-cli-row">
+              <span class="remote-cli-prompt" id="remote-cli-prompt">guest_user@target&gt;</span>
+              <input class="remote-cli-input" id="remote-cli-input" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+        </div>
+        <div class="fake-screen">
+          <div class="screen-card" id="live-feed-panel">
+            <button class="panel-close" data-close-panel="live-feed-panel" type="button">x</button>
+            <div class="screen-label">Live Feed</div>
+            <div id="screen-status">Establishing fake cinematic connection...</div>
+          </div>
+          <div class="screen-output" id="screen-output-panel">
+            <button class="panel-close" data-close-panel="screen-output-panel" type="button">x</button>
+            <div id="screen-output">Click an app tile to interact with the pretend desktop.</div>
+          </div>
+          <div class="screen-card">
+            <div class="screen-label">Target Desktop</div>
+            <div>Username: <strong id="target-username">guest_user</strong></div>
+            <div>Password: <strong id="target-password">hunter22!</strong></div>
+            <div>Status: <strong id="target-status">Idle</strong></div>
+            <div>Wallpaper: <span id="target-wallpaper">Neon city / rain / too dramatic</span></div>
+            <div class="desktop-canvas">
+              <div class="activity-badge" id="activity-badge">User activity: waiting</div>
+              <div class="desktop-topbar">
+                <div class="desktop-topbar-left">
+                  <div class="desktop-pill">Nimbus OS</div>
+                  <div class="desktop-pill">Workspace Calm</div>
+                </div>
+                <div class="desktop-topbar-right">
+                  <div class="desktop-pill">Cloudy 68F</div>
+                  <div class="desktop-pill">11:42</div>
+                </div>
+              </div>
+              <div class="desktop-icons">
+                <div class="desktop-icon screen-tile" data-app="Inbox">Inbox<br><span>12 unread</span></div>
+                <div class="desktop-icon screen-tile" data-app="Browser">Browser<br><span>17 tabs</span></div>
+                <div class="desktop-icon screen-tile" data-app="Music">Music<br><span>playing synthwave</span></div>
+                <div class="desktop-icon screen-tile" data-app="Folder">Folder<br><span>taxes_final_final</span></div>
+                <div class="desktop-icon screen-tile" data-app="Game">Game<br><span>paused</span></div>
+                <div class="desktop-icon screen-tile" data-app="Notes">Notes<br><span>"change password"</span></div>
+              </div>
+              <div class="desktop-window" id="desktop-window">
+                <div class="desktop-window-title" id="desktop-window-title">Desktop App</div>
+              </div>
+              <div class="repair-mode" id="repair-mode">
+                <div class="repair-card">
+                  <div class="repair-title">Automatic Repair</div>
+                  <div class="repair-text" id="repair-text">Preparing fake diagnostics...</div>
+                  <div class="repair-actions" id="repair-actions">
+                    <button class="repair-button" data-repair-action="retry" type="button">Retry Boot</button>
+                    <button class="repair-button" data-repair-action="bios" type="button">Open BIOS</button>
+                    <button class="repair-button" data-repair-action="snapshot" type="button">Restore Snapshot</button>
+                  </div>
+                </div>
+              </div>
+              <div class="login-screen" id="login-screen">
+                <div class="login-card">
+                  <div class="login-avatar" id="login-avatar">A</div>
+                  <div class="login-name" id="login-name">guest_user</div>
+                  <div class="login-hint">Enter the fake password to unlock this pretend desktop.</div>
+                  <input class="login-input" id="login-password-input" type="password" placeholder="Password" />
+                  <button class="login-button" id="login-button" type="button">Sign In</button>
+                  <div class="login-message" id="login-message"></div>
+                </div>
+              </div>
+              <div class="desktop-dock">
+                <button class="dock-item" data-dock-action="desktop" type="button">D</button>
+                <button class="dock-item" data-dock-action="files" type="button">F</button>
+                <button class="dock-item" data-dock-action="music" type="button">M</button>
+                <button class="dock-item" data-dock-action="chat" type="button">C</button>
+                <button class="dock-item" data-dock-action="settings" type="button">S</button>
+              </div>
+            </div>
+          </div>
+          <div class="disclaimer">This screen is fictional and runs entirely inside this page.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-repair" id="main-repair" aria-hidden="true">
+    <div class="repair-card">
+      <div class="repair-title">Main Terminal Repair</div>
+      <div class="repair-text" id="main-repair-text">Fake terminal encountered a pretend failure.</div>
+      <div class="repair-actions">
+        <button class="repair-button" id="main-repair-button" type="button">Repair</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const terminal = document.getElementById("terminal");
+    const overlay = document.getElementById("overlay");
+    const mainRepair = document.getElementById("main-repair");
+    const mainRepairText = document.getElementById("main-repair-text");
+    const mainRepairButton = document.getElementById("main-repair-button");
+    const fakeConsole = document.getElementById("fake-console");
+    const screenStatus = document.getElementById("screen-status");
+    const screenOutput = document.getElementById("screen-output");
+    const targetUsername = document.getElementById("target-username");
+    const targetPassword = document.getElementById("target-password");
+    const targetStatus = document.getElementById("target-status");
+    const targetWallpaper = document.getElementById("target-wallpaper");
+    const activityBadge = document.getElementById("activity-badge");
+    const desktopWindow = document.getElementById("desktop-window");
+    const desktopWindowTitle = document.getElementById("desktop-window-title");
+    const repairMode = document.getElementById("repair-mode");
+    const repairText = document.getElementById("repair-text");
+    const loginScreen = document.getElementById("login-screen");
+    const loginAvatar = document.getElementById("login-avatar");
+    const loginName = document.getElementById("login-name");
+    const loginPasswordInput = document.getElementById("login-password-input");
+    const loginButton = document.getElementById("login-button");
+    const loginMessage = document.getElementById("login-message");
+    const repairActions = Array.from(document.querySelectorAll("[data-repair-action]"));
+    const dockActions = Array.from(document.querySelectorAll("[data-dock-action]"));
+    const closePanelButtons = Array.from(document.querySelectorAll("[data-close-panel]"));
+    const remoteCliOutput = document.getElementById("remote-cli-output");
+    const remoteCliInput = document.getElementById("remote-cli-input");
+    const remoteCliPrompt = document.getElementById("remote-cli-prompt");
+    const closeOverlayButton = document.getElementById("close-overlay");
+    const screenTiles = Array.from(document.querySelectorAll(".screen-tile"));
+
+    const state = {
+      promptPath: "C:\\Users\\Bruce",
+      currentColor: "#f2f2f2",
+      directories: ["Desktop", "Documents", "Downloads", "Games", "Projects", "SecretFolder"],
+      files: ["notes.txt", "todo.bat", "readme.md", "totally_not_a_virus.exe"],
+      overlayTimer: null,
+      fakeIdentity: null,
+      rebootTimer: null,
+      rebootStageTimer: null,
+      dragState: null,
+      injectCrashArmed: false,
+      injectCrashTimer: null,
+      activityTimer: null,
+      loggedIn: false,
+    };
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function appendHtml(html) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = html;
+      terminal.appendChild(wrapper);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function appendLine(text = "", className = "") {
+      const classAttr = className ? ` class="line ${className}"` : ` class="line"`;
+      appendHtml(`<div${classAttr}>${escapeHtml(text)}</div>`);
+    }
+
+    function promptMarkup() {
+      return `
+        <div class="prompt-row">
+          <span class="prompt">${escapeHtml(state.promptPath)}&gt;</span>
+          <input class="input" id="cmd-input" autocomplete="off" spellcheck="false" autofocus />
+        </div>
+      `;
+    }
+
+    function setFocus() {
+      if (overlay.classList.contains("show")) {
+        return;
+      }
+
+      const input = document.getElementById("cmd-input");
+      if (input) {
+        input.focus();
+      }
+    }
+
+    function renderPrompt() {
+      appendHtml(promptMarkup());
+      const input = document.getElementById("cmd-input");
+
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") {
+          return;
+        }
+
+        const command = input.value;
+        const shownPrompt = `${state.promptPath}>${command}`;
+        input.parentElement.outerHTML = `<div class="line">${escapeHtml(shownPrompt)}</div>`;
+        runCommand(command);
+        renderPrompt();
+      });
+
+      setFocus();
+    }
+
+    function changeColor(code) {
+      const map = {
+        "0a": "#55ff55",
+        "0b": "#55ffff",
+        "0c": "#ff5555",
+        "0e": "#ffff55",
+        "0f": "#f2f2f2",
+        "1f": "#f2f2f2",
+        "2a": "#55ff55",
+      };
+
+      if (!map[code]) {
+        appendLine("Invalid color code.");
+        return;
+      }
+
+      state.currentColor = map[code];
+      terminal.style.color = state.currentColor;
+    }
+
+    function fakeDir() {
+      appendLine(" Volume in drive C has no label.");
+      appendLine(" Volume Serial Number is FAKE-C0DE");
+      appendLine("");
+      appendLine(` Directory of ${state.promptPath}`);
+      appendLine("");
+
+      state.directories.forEach((dir) => {
+        appendLine(`03/30/2026  09:00 AM    <DIR>          ${dir}`);
+      });
+
+      state.files.forEach((file, index) => {
+        const size = String((index + 1) * 1337).padStart(14, " ");
+        appendLine(`03/30/2026  09:01 AM${size} ${file}`);
+      });
+
+      appendLine(`               ${state.files.length} File(s)         18718 bytes`);
+      appendLine(`               ${state.directories.length} Dir(s)  999,999,999 bytes free`);
+    }
+
+    function playCode(code) {
+      if (code === "11") {
+        appendLine("Code 11 accepted.");
+        appendLine("Entering stealth mode...");
+        terminal.style.textShadow = "0 0 8px rgba(85, 255, 85, 0.7)";
+        terminal.style.letterSpacing = "0.5px";
+        appendLine("Visual noise reduced. Signal boosted.");
+        return true;
+      }
+
+      if (code === "94") {
+        appendLine("Code 94 accepted.");
+        appendLine("Launching anomaly scan...");
+        const fakeSignals = [
+          "[] Sector 1: stable",
+          "[] Sector 2: stable",
+          "[!] Sector 3: strange packet burst detected",
+          "[!] Unknown object moved in /SecretFolder",
+          "[OK] Threat level: cinematic",
+        ];
+        fakeSignals.forEach((line) => appendLine(line));
+        return true;
+      }
+
+      if (code === "8") {
+        appendLine("Code 8 accepted.");
+        appendLine("Retro mode enabled.");
+        document.body.style.filter = "contrast(1.15) saturate(1.2)";
+        terminal.style.transform = "skewX(-1deg)";
+        setTimeout(() => {
+          terminal.style.transform = "";
+        }, 500);
+        appendLine("1980s terminal energy restored.");
+        return true;
+      }
+
+      if (code === "404") {
+        appendLine("Code 404 accepted.");
+        appendLine("Reality not found.");
+        appendLine("Searching alternate timeline...");
+        return true;
+      }
+
+      if (code === "777") {
+        appendLine("Code 777 accepted.");
+        appendLine("Jackpot.");
+        appendLine("You won 999,999 fake credits.");
+        return true;
+      }
+
+      if (code === "99") {
+        appendLine("Code 99 accepted.");
+        appendLine("Hacker mode engaged.");
+        appendLine("Opening cinematic simulation window...");
+        launchHackerMode();
+        return true;
+      }
+
+      return false;
+    }
+
+    function launchHackerMode() {
+      const lines = [
+        "Booting spoofed recon tools...",
+        "Scanning target aesthetic...",
+        "Bypassing zero actual security...",
+        "Injecting dramatic green text...",
+        "Rendering fake desktop clone...",
+        "Simulation complete.",
+      ];
+
+      const statuses = [
+        "Mirroring fictional desktop assets...",
+        "Capturing absolutely fake keystrokes...",
+        "Pretending to decrypt homework folder...",
+        "Remote coffee machine access denied.",
+        "Target distracted by cat video.",
+        "Simulation stable. No real device touched.",
+      ];
+
+      setFakeDesktopIdentity();
+      fakeConsole.innerHTML = "";
+      resetDesktopWindowPosition();
+      startActivityLoop();
+      screenStatus.textContent = statuses[0];
+      overlay.classList.add("show");
+      overlay.setAttribute("aria-hidden", "false");
+      remoteCliInput.value = "";
+      setTimeout(() => remoteCliInput.focus(), 50);
+
+      if (state.overlayTimer) {
+        clearInterval(state.overlayTimer);
+      }
+
+      let index = 0;
+      const renderLine = () => {
+        if (index < lines.length) {
+          const line = document.createElement("div");
+          line.className = "line";
+          line.textContent = lines[index];
+          fakeConsole.appendChild(line);
+          fakeConsole.scrollTop = fakeConsole.scrollHeight;
+        }
+
+        if (index < statuses.length) {
+          screenStatus.textContent = statuses[index];
+        }
+
+        index += 1;
+
+        if (index > Math.max(lines.length, statuses.length)) {
+          clearInterval(state.overlayTimer);
+          state.overlayTimer = null;
+        }
+      };
+
+      renderLine();
+      state.overlayTimer = setInterval(renderLine, 900);
+    }
+
+    function closeHackerMode() {
+      overlay.classList.remove("show");
+      overlay.setAttribute("aria-hidden", "true");
+      if (state.overlayTimer) {
+        clearInterval(state.overlayTimer);
+        state.overlayTimer = null;
+      }
+      if (state.rebootTimer) {
+        clearTimeout(state.rebootTimer);
+        state.rebootTimer = null;
+      }
+      if (state.injectCrashTimer) {
+        clearTimeout(state.injectCrashTimer);
+        state.injectCrashTimer = null;
+      }
+      if (state.rebootStageTimer) {
+        clearInterval(state.rebootStageTimer);
+        state.rebootStageTimer = null;
+      }
+      if (state.activityTimer) {
+        clearInterval(state.activityTimer);
+        state.activityTimer = null;
+      }
+      repairMode.classList.remove("show");
+    }
+
+    function stopActivityLoop() {
+      if (state.activityTimer) {
+        clearInterval(state.activityTimer);
+        state.activityTimer = null;
+      }
+    }
+
+    function showLoginScreen() {
+      loginName.textContent = state.fakeIdentity.username;
+      loginAvatar.textContent = state.fakeIdentity.username.charAt(0).toUpperCase();
+      loginPasswordInput.value = "";
+      loginMessage.textContent = "";
+      loginScreen.classList.add("show");
+      state.loggedIn = false;
+      remoteCliInput.disabled = true;
+      setTimeout(() => loginPasswordInput.focus(), 40);
+    }
+
+    function hideLoginScreen() {
+      loginScreen.classList.remove("show");
+      state.loggedIn = true;
+      remoteCliInput.disabled = false;
+      remoteCliInput.focus();
+    }
+
+    function attemptLogin() {
+      if (loginPasswordInput.value === state.fakeIdentity.password) {
+        loginMessage.textContent = "Access granted.";
+        hideLoginScreen();
+        screenStatus.textContent = `${state.fakeIdentity.username} signed in to the pretend desktop.`;
+        return;
+      }
+
+      loginMessage.textContent = "Incorrect fake password.";
+    }
+
+    function runDesktopAction(action) {
+      if (action === "desktop") {
+        targetStatus.textContent = "Browsing desktop";
+        desktopWindowTitle.textContent = "Desktop";
+        desktopWindow.classList.add("show");
+        screenOutput.textContent = "Desktop mode active. The fake user minimized everything and is hovering over the dock.";
+        screenStatus.textContent = `Desktop overview active for ${state.fakeIdentity.username}.`;
+        return;
+      }
+
+      const actionMap = {
+        files: "Folder",
+        music: "Music",
+        chat: "Inbox",
+        settings: "Notes",
+      };
+
+      interactWithApp(actionMap[action] || "Inbox");
+    }
+
+    function startActivityLoop() {
+      stopActivityLoop();
+
+      const activities = [
+        {
+          badge: "User activity: reading inbox",
+          status: "Checking messages",
+          feed: "The pretend user skimmed a fresh made-up email.",
+          app: "Inbox",
+        },
+        {
+          badge: "User activity: browsing tabs",
+          status: "Scrolling a browser tab",
+          feed: "A dramatic search result just took over the screen.",
+          app: "Browser",
+        },
+        {
+          badge: "User activity: back on desktop",
+          status: "Watching the desktop",
+          feed: "The fake cursor drifted across the wallpaper.",
+          action: "desktop",
+        },
+        {
+          badge: "User activity: switching music",
+          status: "Changing tracks",
+          feed: "A new synthwave track queued up in the background.",
+          app: "Music",
+        },
+        {
+          badge: "User activity: sorting files",
+          status: "Tidying folders",
+          feed: "A stack of imaginary files was shuffled around.",
+          app: "Folder",
+        },
+      ];
+
+      const tick = () => {
+        if (!overlay.classList.contains("show") || remoteCliInput.disabled) {
+          return;
+        }
+
+        const event = randomFrom(activities);
+        activityBadge.textContent = event.badge;
+
+        if (event.action) {
+          runDesktopAction(event.action);
+          return;
+        }
+
+        targetStatus.textContent = event.status;
+        screenStatus.textContent = event.feed;
+        if (event.app) {
+          interactWithApp(event.app);
+        }
+      };
+
+      activityBadge.textContent = "User activity: waking desktop";
+      state.activityTimer = setInterval(tick, 5200);
+    }
+
+    function resetDesktopWindowPosition() {
+      desktopWindow.style.left = "";
+      desktopWindow.style.top = "18px";
+      desktopWindow.style.right = "18px";
+    }
+
+    function beginRepairMode(autoReboot = true) {
+      const stages = [
+        "Collecting fake crash logs...",
+        "Attempting startup repair...",
+        "Checking imaginary disk integrity...",
+        "Restoring cinematic boot services...",
+        "Repair complete. Rebooting pretend VM...",
+      ];
+
+      let stageIndex = 0;
+      loginScreen.classList.remove("show");
+      stopActivityLoop();
+      repairMode.classList.add("show");
+      desktopWindow.classList.remove("show");
+      targetStatus.textContent = "Repairing";
+      screenStatus.textContent = "Pretend system failure detected. Entering repair mode.";
+      repairText.textContent = stages[0];
+      remoteCliInput.disabled = true;
+
+      if (state.rebootStageTimer) {
+        clearInterval(state.rebootStageTimer);
+      }
+
+      state.rebootStageTimer = setInterval(() => {
+        stageIndex += 1;
+        if (stageIndex < stages.length) {
+          repairText.textContent = stages[stageIndex];
+          return;
+        }
+
+        clearInterval(state.rebootStageTimer);
+        state.rebootStageTimer = null;
+      }, 1200);
+
+      if (state.rebootTimer) {
+        clearTimeout(state.rebootTimer);
+      }
+
+      if (!autoReboot) {
+        repairText.textContent = "Automatic Repair is ready.\n\nChoose a repair action below to continue this pretend recovery.";
+        repairMode.classList.add("show");
+        return;
+      }
+
+      state.rebootTimer = setTimeout(() => {
+        repairMode.classList.remove("show");
+        setFakeDesktopIdentity();
+        fakeConsole.innerHTML = "";
+        startActivityLoop();
+        appendRemoteCli("System restored. Fake VM reboot complete.");
+        appendRemoteCli("Type `help` to continue your totally simulated session.");
+        targetStatus.textContent = "Idle";
+        screenStatus.textContent = `Repair mode cleared. ${state.fakeIdentity.username} is back online.`;
+        remoteCliInput.disabled = false;
+        remoteCliInput.value = "";
+        remoteCliInput.focus();
+        if (state.injectCrashArmed) {
+          appendRemoteCli("Injected payload reattached. Stability critical.");
+          state.injectCrashTimer = setTimeout(() => {
+            repairMode.classList.add("show");
+            repairText.textContent = "Fatal pretend error.\n\nThe fake VM could not recover from the injected simulation payload.\n\nStatus: OFFLINE";
+            targetStatus.textContent = "Offline";
+            screenStatus.textContent = "Pretend VM failure. System offline.";
+            remoteCliInput.disabled = true;
+            desktopWindow.classList.remove("show");
+            state.injectCrashTimer = null;
+            state.injectCrashArmed = false;
+          }, 2200);
+        }
+        state.rebootTimer = null;
+      }, 6200);
+    }
+
+    function startDesktopDrag(event) {
+      const canvasRect = desktopWindow.parentElement.getBoundingClientRect();
+      const windowRect = desktopWindow.getBoundingClientRect();
+      state.dragState = {
+        offsetX: event.clientX - windowRect.left,
+        offsetY: event.clientY - windowRect.top,
+        canvasRect,
+      };
+      desktopWindow.style.right = "auto";
+      event.preventDefault();
+    }
+
+    function onDesktopDrag(event) {
+      if (!state.dragState || !desktopWindow.classList.contains("show")) {
+        return;
+      }
+
+      const { offsetX, offsetY, canvasRect } = state.dragState;
+      const maxLeft = canvasRect.width - desktopWindow.offsetWidth - 8;
+      const maxTop = canvasRect.height - desktopWindow.offsetHeight - 8;
+      const nextLeft = Math.min(Math.max(8, event.clientX - canvasRect.left - offsetX), Math.max(8, maxLeft));
+      const nextTop = Math.min(Math.max(8, event.clientY - canvasRect.top - offsetY), Math.max(8, maxTop));
+
+      desktopWindow.style.left = `${nextLeft}px`;
+      desktopWindow.style.top = `${nextTop}px`;
+    }
+
+    function stopDesktopDrag() {
+      state.dragState = null;
+    }
+
+    function handleRepairAction(action) {
+      if (action === "retry") {
+        repairText.textContent = "Retrying fake boot...\n\nNo bootable dramatic device found.\n\nStatus: OFFLINE";
+        screenStatus.textContent = "Retry boot failed. Pretend VM still offline.";
+        return;
+      }
+
+      if (action === "bios") {
+        repairText.textContent = "FAKE BIOS\n\nCPU: Quantum Pretend i13\nRAM: 64 GB of imagination\nBoot Order:\n1. Snapshot Drive\n2. Repair Partition\n3. Mystery USB";
+        screenStatus.textContent = "Viewing fictional BIOS settings.";
+        return;
+      }
+
+      if (action === "snapshot") {
+        repairText.textContent = "Restoring fake snapshot...\n\nRecovery point loaded.\n\nStatus: READY";
+        screenStatus.textContent = "Fake snapshot restored. System ready.";
+        remoteCliInput.disabled = false;
+        repairMode.classList.remove("show");
+        setFakeDesktopIdentity();
+        startActivityLoop();
+        appendRemoteCli("Snapshot restore complete. Pretend VM recovered.");
+      }
+    }
+
+    function randomFrom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function buildFakeIdentity() {
+      const firstNames = ["alex", "sam", "riley", "morgan", "jordan", "casey", "drew", "taylor"];
+      const lastBits = ["nova", "byte", "storm", "fox", "pixel", "quartz", "ghost", "vex"];
+      const wallpapers = [
+        "Neon city / rain / too dramatic",
+        "Mountains at 2:14 AM",
+        "Green grid with mysterious glow",
+        "Space wallpaper from 2014",
+        "Ocean waves and suspicious calm",
+      ];
+      const passwords = [
+        "hunter22!",
+        "nova#204",
+        "pixel_pw88",
+        "storm$login7",
+        "guestKey_55",
+      ];
+
+      return {
+        username: `${randomFrom(firstNames)}_${randomFrom(lastBits)}${Math.floor(Math.random() * 90 + 10)}`,
+        password: randomFrom(passwords),
+        wallpaper: randomFrom(wallpapers),
+      };
+    }
+
+    function setFakeDesktopIdentity() {
+      state.fakeIdentity = buildFakeIdentity();
+      targetUsername.textContent = state.fakeIdentity.username;
+      targetPassword.textContent = state.fakeIdentity.password;
+      targetStatus.textContent = "Idle";
+      targetWallpaper.textContent = state.fakeIdentity.wallpaper;
+      activityBadge.textContent = "User activity: waiting";
+      screenOutput.textContent = "Click an app tile to interact with the pretend desktop.";
+      remoteCliPrompt.textContent = `${state.fakeIdentity.username}@target>`;
+      remoteCliOutput.textContent = "Type pretend commands like `dir`, `whoami`, `help`, `netstat`, `tree`, or `open browser`.";
+      remoteCliInput.disabled = false;
+      desktopWindow.classList.remove("show");
+      repairMode.classList.remove("show");
+      resetDesktopWindowPosition();
+      showLoginScreen();
+    }
+
+    function interactWithApp(appName) {
+      const outputs = {
+        Inbox: [
+          "Opening Inbox...\n\nFrom: pizza-coupons@deals.example\nSubject: Your order misses you",
+          "Opening Inbox...\n\nUnread message:\n\"did you ever fix the printer\"",
+        ],
+        Browser: [
+          "Goobert browser opened.\n\nTabs:\n- goobert search\n- weather\n- top 10 keyboard shortcuts",
+          "Goobert browser opened.\n\nSearch bar:\n\"why is my laptop fan dramatic\"",
+        ],
+        Music: [
+          "Now playing: SYNTHWAVE_ESCAPE_FINAL_v2.mp3\nVisualizer intensity: unnecessary",
+          "Playlist queue:\n1. Midnight Circuit\n2. Green Text Dreams\n3. Typing Noises Extended Mix",
+        ],
+        Folder: [
+          "Folder opened: taxes_final_final\n\nContents:\n- taxes_final_FINAL2.pdf\n- actually_final.xlsx\n- new folder",
+          "Folder opened.\n\nA sticky note falls out:\n\"rename this later\"",
+        ],
+        Game: [
+          "Game resumed.\n\nObjective: survive awkward tutorial dialogue.",
+          "Paused game menu.\n\nSave file name: DO_NOT_DELETE_REAL_ONE",
+        ],
+        Notes: [
+          "Notes opened.\n\n- change password\n- buy snacks\n- stop naming folders 'final'",
+          "Scratchpad:\n\"remember to clear browser tabs someday\"",
+        ],
+      };
+
+      targetStatus.textContent = `Using ${appName}`;
+      const text = randomFrom(outputs[appName]);
+      screenOutput.textContent = text;
+      desktopWindowTitle.textContent = appName === "Browser" ? "Goobert" : appName;
+      desktopWindow.classList.add("show");
+      if (state.fakeIdentity) {
+        const shownApp = appName === "Browser" ? "Goobert" : appName;
+        screenStatus.textContent = `Simulated ${shownApp} session active for ${state.fakeIdentity.username}.`;
+      }
+    }
+
+    function appendRemoteCli(text) {
+      remoteCliOutput.textContent += `\n${text}`;
+      remoteCliOutput.scrollTop = remoteCliOutput.scrollHeight;
+    }
+
+    function runRemoteCommand(rawCommand) {
+      const command = rawCommand.trim();
+      const lower = command.toLowerCase();
+
+      if (!command) {
+        return;
+      }
+
+      if (!overlay.classList.contains("show") || !state.loggedIn) {
+        appendRemoteCli("Remote commands are available only inside the signed-in code 99 session.");
+        return;
+      }
+
+      appendRemoteCli(`${remoteCliPrompt.textContent}${command}`);
+
+      if (lower === "help") {
+        appendRemoteCli("Available pretend commands: help, dir, whoami, hostname, tree, netstat, cls, kill, inject, open inbox, open browser, open music, open folder, open game, open notes");
+        return;
+      }
+
+      if (lower === "cls") {
+        remoteCliOutput.textContent = "";
+        return;
+      }
+
+      if (lower === "whoami") {
+        appendRemoteCli(`${state.fakeIdentity.username}\\guest`);
+        return;
+      }
+
+      if (lower === "password") {
+        appendRemoteCli(`Current fake password: ${state.fakeIdentity.password}`);
+        return;
+      }
+
+      if (lower === "hostname") {
+        appendRemoteCli("LAPTOP-" + state.fakeIdentity.username.toUpperCase().slice(0, 8));
+        return;
+      }
+
+      if (lower === "dir") {
+        appendRemoteCli(" Directory of C:\\Users\\" + state.fakeIdentity.username);
+        appendRemoteCli("03/30/2026  09:21 AM    <DIR>          Desktop");
+        appendRemoteCli("03/30/2026  09:22 AM    <DIR>          Documents");
+        appendRemoteCli("03/30/2026  09:23 AM             4096 notes.txt");
+        appendRemoteCli("03/30/2026  09:24 AM            13337 definitely_normal_file.exe");
+        return;
+      }
+
+      if (lower === "tree") {
+        appendRemoteCli("C:\\");
+        appendRemoteCli("+---Users");
+        appendRemoteCli("|   +---" + state.fakeIdentity.username);
+        appendRemoteCli("|   |   +---Desktop");
+        appendRemoteCli("|   |   +---Downloads");
+        appendRemoteCli("|   |   +---Memes");
+        appendRemoteCli("+---Program Files");
+        return;
+      }
+
+      if (lower === "netstat") {
+        appendRemoteCli("Active Connections");
+        appendRemoteCli("TCP   127.0.0.1:1337   127.0.0.1:4040   ESTABLISHED");
+        appendRemoteCli("TCP   10.0.0.42:5555   10.0.0.13:8080   CINEMATIC");
+        return;
+      }
+
+      if (lower === "kill") {
+        appendRemoteCli("Critical pretend process terminated.");
+        appendRemoteCli("Fake VM is restarting...");
+        beginRepairMode();
+        return;
+      }
+
+      if (lower === "inject") {
+        state.injectCrashArmed = true;
+        appendRemoteCli("Simulation payload injected.");
+        appendRemoteCli("Triggering immediate fake reboot...");
+        appendRemoteCli("Repair will appear successful, then catastrophically fail.");
+        beginRepairMode();
+        return;
+      }
+
+      if (lower === "crash" || lower === "cmd crash") {
+        appendRemoteCli("Simulated crash accepted.");
+        appendRemoteCli("Pretend VM entered repair mode.");
+        appendRemoteCli("Click a repair option to continue.");
+        beginRepairMode(false);
+        return;
+      }
+
+      if (lower.startsWith("open ")) {
+        const app = command.slice(5).trim();
+        const appName = app.charAt(0).toUpperCase() + app.slice(1).toLowerCase();
+        const allowed = ["Inbox", "Browser", "Music", "Folder", "Game", "Notes"];
+        if (allowed.includes(appName)) {
+          interactWithApp(appName);
+          appendRemoteCli(`Opening ${appName}...`);
+        } else {
+          appendRemoteCli(`Cannot open ${app}. App not found on fake desktop.`);
+        }
+        return;
+      }
+
+      appendRemoteCli(`'${command}' is not a valid pretend remote command.`);
+    }
+
+    function runCommand(rawCommand) {
+      const command = rawCommand.trim();
+      const [base, ...args] = command.split(/\s+/);
+      const lower = (base || "").toLowerCase();
+
+      if (!command) {
+        return;
+      }
+
+      if (/^\d+$/.test(command)) {
+        if (!playCode(command)) {
+          appendLine(`Code ${command} rejected.`);
+          appendLine("No hidden behavior assigned.");
+        }
+        return;
+      }
+
+      if (lower === "code") {
+        const codeValue = (args[0] || "").trim();
+        if (!/^\d+$/.test(codeValue)) {
+          appendLine("Usage: code <number>");
+          return;
+        }
+
+        if (!playCode(codeValue)) {
+          appendLine(`Code ${codeValue} rejected.`);
+          appendLine("No hidden behavior assigned.");
+        }
+        return;
+      }
+
+      if (lower === "help") {
+        appendLine("Supported fake commands:");
+        appendLine("help, dir, cls, echo, ver, date, time, whoami, hostname, cd, color, code, exit");
+        appendLine("Secret numeric codes: 8, 11, 94, 99, 404, 777");
+        appendLine("Anything else returns a classic error message.");
+        return;
+      }
+
+      if (lower === "crash" || command.toLowerCase().includes("cmd crash")) {
+        document.querySelector(".window").style.display = "none";
+        mainRepairText.textContent = "Fake terminal encountered a pretend failure.\n\nClick Repair to continue.";
+        mainRepair.classList.add("show");
+        mainRepair.setAttribute("aria-hidden", "false");
+        return;
+      }
+
+      if (lower === "cls") {
+        terminal.innerHTML = "";
+        return;
+      }
+
+      if (lower === "dir") {
+        fakeDir();
+        return;
+      }
+
+      if (lower === "echo") {
+        appendLine(args.join(" "));
+        return;
+      }
+
+      if (lower === "ver") {
+        appendLine("Microsoft Windows [Version 10.0.22621.0000]");
+        return;
+      }
+
+      if (lower === "date") {
+        appendLine("The current date is: Mon 03/30/2026");
+        return;
+      }
+
+      if (lower === "time") {
+        appendLine("The current time is: 09:41:00.00");
+        return;
+      }
+
+      if (lower === "whoami") {
+        appendLine("desktop-bruce\\bruce");
+        return;
+      }
+
+      if (lower === "hostname") {
+        appendLine("DESKTOP-BRUCE");
+        return;
+      }
+
+      if (lower === "cd") {
+        if (!args.length) {
+          appendLine(state.promptPath);
+          return;
+        }
+
+        const target = args.join(" ");
+        if (target === "\\" || target.toLowerCase() === "c:\\") {
+          state.promptPath = "C:\\";
+          return;
+        }
+
+        if (target === "..") {
+          const parts = state.promptPath.split("\\");
+          if (parts.length > 1) {
+            parts.pop();
+            state.promptPath = parts.join("\\") || "C:\\";
+          }
+          return;
+        }
+
+        state.promptPath = state.promptPath.replace(/\\$/, "") + "\\" + target.replace(/^\\+/, "");
+        return;
+      }
+
+      if (lower === "color") {
+        changeColor((args[0] || "").toLowerCase());
+        return;
+      }
+
+      if (lower === "exit") {
+        appendLine("Closing fake terminal is disabled. Nice try.");
+        return;
+      }
+
+      appendLine(`'${base}' is not recognized as an internal or external command,`);
+      appendLine("operable program or batch file.");
+    }
+
+    appendLine("Microsoft Windows [Version 10.0.22621.0000]");
+    appendLine("(c) Microsoft Corporation. All rights reserved.");
+    appendLine("", "muted");
+    appendLine("Safe fake terminal: commands here are simulated in the page only.");
+    appendLine("");
+    renderPrompt();
+
+    document.addEventListener("click", setFocus);
+    closeOverlayButton.addEventListener("click", closeHackerMode);
+    desktopWindowTitle.addEventListener("mousedown", startDesktopDrag);
+    document.addEventListener("mousemove", onDesktopDrag);
+    document.addEventListener("mouseup", stopDesktopDrag);
+    screenTiles.forEach((tile) => {
+      tile.addEventListener("click", () => {
+        interactWithApp(tile.dataset.app);
+      });
+    });
+    repairActions.forEach((button) => {
+      button.addEventListener("click", () => {
+        handleRepairAction(button.dataset.repairAction);
+      });
+    });
+    closePanelButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const target = document.getElementById(button.dataset.closePanel);
+        if (target) {
+          target.style.display = "none";
+        }
+      });
+    });
+    dockActions.forEach((button) => {
+      button.addEventListener("click", () => {
+        runDesktopAction(button.dataset.dockAction);
+      });
+    });
+    remoteCliInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const command = remoteCliInput.value;
+        remoteCliInput.value = "";
+        runRemoteCommand(command);
+        if (!remoteCliInput.disabled) {
+          remoteCliInput.focus();
+        }
+      }
+    });
+    loginButton.addEventListener("click", attemptLogin);
+    loginPasswordInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        attemptLogin();
+      }
+    });
+    mainRepairButton.addEventListener("click", () => {
+      mainRepairText.textContent = "Checking fake system files...\nRestoring fake terminal services...\n\nPretend repair complete.";
+      setTimeout(() => {
+        mainRepair.classList.remove("show");
+        mainRepair.setAttribute("aria-hidden", "true");
+        document.querySelector(".window").style.display = "";
+      }, 900);
+    });
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) {
+        closeHackerMode();
+      }
+    });
+  </script>
+</body>
+</html>
